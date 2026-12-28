@@ -1,12 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "x2-piano"
 version = "0.1.0"
-description = "AgiBot X2 upper body with OmniHands at a piano, for training in MuJoCo; the lower body is fixed"
+description = "AgiBot X2 upper body with OmniHands at a piano in MuJoCo; the lower body is fixed"
 requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "LICENSES/*"]
 dependencies = ["mujoco>=3.3", "numpy", "gymnasium", "scipy", "trimesh", "fast-simplification"]
 
 [project.optional-dependencies]

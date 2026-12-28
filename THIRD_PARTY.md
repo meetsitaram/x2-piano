@@ -11,4 +11,4 @@ If you pass on the built files (`x2_piano/assets`), keep the Mulan licence text 
 Made here: the keyboard (drawn from tape measurements of a Yamaha PSR-E373; not made or approved by Yamaha), the hand measurements, the
 Jingle Bells arrangement and motion. The tune (J. Pierpont, 1857) is in the public domain. X2, OmniHand and AgiBot are names of AgiBot.
 
-**The code in this repository has no licence yet.**
+All of that, and the code, is under the Apache License 2.0, [text](LICENSE). AgiBot's files stay under their own licence, also after our changes.

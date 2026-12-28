@@ -1,7 +1,7 @@
 # x2-piano
 
-The AgiBot X2's arms and OmniHands at a piano, in MuJoCo, for training. The lower body is fixed, so no whole-body controller is needed: a policy
-drives 14 arm joints and 20 hand joints directly.
+The AgiBot X2's arms and OmniHands at a piano, in MuJoCo. The lower body is fixed, so no whole-body controller is needed: you
+drive the 14 arm joints and 20 hand joints directly.
 
 ![The X2 plays Jingle Bells in simulation](docs/jingle_bells.gif)
 
@@ -44,37 +44,33 @@ On a computer without a screen, put `MUJOCO_GL=egl` in front of the video comman
 
 It should say `113 of 113 notes, 0 wrong keys`. This one song tests the whole chain: notes, joint targets, physics, keys, score.
 
-## Train
+## Send your own motions
 
 ```python
 from x2_piano.env import X2PianoEnv
 from x2_piano.songs import notes
-
-env = X2PianoEnv(notes("jingle_bells"))      # X2PianoEnv() gives new random notes at every reset
-obs, info = env.reset(seed=0)
-obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
-```
-
-- **Action:** 34 numbers in [-1, 1], one target angle per motor, 50 times a second. `waist=True` adds 3 for the waist.
-- **Observation:** joint angles and speeds, current targets, key positions, fingertip positions, and which keys each hand should hold now and in the next 10 steps.
-- **Reward:** right keys down, wrong keys up, fingertips near the wanted keys, calm motion. It is only a start: change `reward_parts`.
-- **At the end:** `info["score"]` has notes hit, wrong keys, timing and loudness.
-- **Without Gymnasium:** load `x2_piano/assets/x2_piano.xml` in MuJoCo directly.
-- **Speed:** about 690 steps a second on one CPU core, 14 times real time.
-- **GPU:** the model loads in MuJoCo's JAX version (`mjx.put_model`), but stepping and training there are untested. Convex meshes against 61 keys are costly on
-  a GPU; you may want to replace the `touch_` meshes with capsules first.
-
-**Your policy starts at the wrist?** `WristToArm` in [wrist.py](x2_piano/wrist.py) turns wrist poses into arm angles, so it can drive the whole upper body:
-
-```python
 from x2_piano.wrist import WristToArm
-arms = WristToArm(env.m)
-q34 = arms.solve(q34, right=(position, quaternion), left=(position, quaternion))     # fingers stay as they are in q34
-obs, reward, terminated, truncated, info = env.step(env.to_action(q34))
+
+env = X2PianoEnv(notes("jingle_bells"))
+env.reset()
+q34 = env.target.copy()                       # 34 joint angles in radians, order in docs/INTERFACE.md
+env.step(env.to_action(q34))                  # one step is 1/50 s
+
+arms = WristToArm(env.m)                      # or give wrist poses and get the arm angles
+position, quaternion = arms.pose("right", q34)
+position[2] += 0.02                           # right wrist 2 cm up
+q34 = arms.solve(q34, right=(position, quaternion), left=arms.pose("left", q34))     # fingers stay as they are in q34
+env.step(env.to_action(q34))
 ```
+
+You can also load `x2_piano/assets/x2_piano.xml` in MuJoCo directly.
 
 ## More
 
 - [docs/INTERFACE.md](docs/INTERFACE.md): joint order, units, gains, limits, and what the real robot does that the simulation does not
 - [docs/MODEL.md](docs/MODEL.md): the piano's measurements and every change we make to AgiBot's model
-- [THIRD_PARTY.md](THIRD_PARTY.md): licences
+- [THIRD_PARTY.md](THIRD_PARTY.md): what comes from others, and its licences
+
+## Licence
+
+[Apache License 2.0](LICENSE). The robot files you download from AgiBot are under the Mulan PSL v2.

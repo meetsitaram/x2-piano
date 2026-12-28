@@ -17,7 +17,7 @@
 | Motors carry the weight of arms and hands | the real controller does the same |
 | Small extra inertia and damping on finger joints; finger motor strength 3 Nm | for a stable simulation; not measured |
 | Two sets of meshes: `see_` to look at, `touch_` for contacts (convex, 32 to 96 corners) | speed |
-| The head's contact shape is a capsule instead of a cylinder | works in MuJoCo's JAX version too |
+| The head's contact shape is a capsule instead of a cylinder | MuJoCo's JAX version cannot do cylinder against mesh |
 | Contacts switched off: torso with shoulder shell, palm with the links inside it | their convex shapes overlap although the real parts do not touch |
 
 ## Keyboard

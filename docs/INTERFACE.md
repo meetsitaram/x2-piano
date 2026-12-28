@@ -53,5 +53,3 @@ Each hand has 6 more joints that nobody drives. They follow by a linkage (measur
 | Delay from command to motion | fingers 0.11 s, arms 0.15 to 0.26 s with smoothing |
 | A balancing robot sways | a few mm to centimetres; here the body is perfectly still |
 | Where the piano really stands | a few mm wrong each time it is set up; keys are 23 mm wide |
-
-A policy for the real robot should be trained with random delays, a shifted piano and weaker, slower fingers.
