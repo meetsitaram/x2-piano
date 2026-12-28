@@ -53,17 +53,41 @@ from x2_piano.wrist import WristToArm
 
 env = X2PianoEnv(notes("jingle_bells"))
 env.reset()
-q34 = env.target.copy()                       # 34 joint angles in radians, order in docs/INTERFACE.md
-env.step(env.to_action(q34))                  # one step is 1/50 s
+joint_targets = env.target.copy()             # 34 joint angles in radians, order as below
+env.step(env.to_action(joint_targets))        # one step is 1/50 s
 
 arms = WristToArm(env.m)                      # or give wrist poses and get the arm angles
-position, quaternion = arms.pose("right", q34)
+position, quaternion = arms.pose("right", joint_targets)
 position[2] += 0.02                           # right wrist 2 cm up
-q34 = arms.solve(q34, right=(position, quaternion), left=arms.pose("left", q34))     # fingers stay as they are in q34
-env.step(env.to_action(q34))
+joint_targets = arms.solve(joint_targets, right=(position, quaternion), left=arms.pose("left", joint_targets))     # fingers stay as they are
+env.step(env.to_action(joint_targets))
 ```
 
-You can also load `x2_piano/assets/x2_piano.xml` in MuJoCo directly.
+- **Rate:** each `env.step()` takes one set of targets and moves the simulation 1/50 s forward, so send 50 a second of simulated time. If your model
+  is slower, blend between its outputs.
+- **Speed limit:** targets move at most 3 rad/s for the arms, 180 deg/s for the fingers and 112 deg/s for the thumb. A bigger jump takes several steps.
+  `limit_speed=False` switches this off.
+- **Without `env`:** you can load `x2_piano/assets/x2_piano.xml` in MuJoCo directly. Then neither the rate nor the speed limit applies.
+
+### The 34 joints
+
+`joint_targets` is the angle each motor-driven joint of both arms and hands should move to, in radians. This is what a model has to output:
+
+![The arms and hands with every joint labelled by its position in joint_targets](docs/joints.png)
+
+| Positions | Part | Joints, in order |
+|---|---|---|
+| `joint_targets[0:7]` | right arm (7) | shoulder pitch, shoulder roll, shoulder yaw, elbow, wrist yaw, wrist pitch, wrist roll |
+| `joint_targets[7:17]` | right hand (10) | thumb roll, thumb sideways, thumb bend, index sideways, index bend, middle bend, ring sideways, ring bend, little finger sideways, little finger bend |
+| `joint_targets[17:24]` | left arm (7) | same order as the right arm |
+| `joint_targets[24:34]` | left hand (10) | same order as the right hand |
+
+- **Not in the list:** each hand has 6 more joints without a motor. They follow the others through the finger linkage. Legs and head are fixed.
+- **Waist:** `X2PianoEnv(..., waist=True)` adds yaw, pitch and roll at the end (`34:37`).
+- **Left and right are mirrored:** the arms' roll and yaw joints, and most thumb and sideways finger joints, have opposite signs.
+- **Names in code:** `x2_piano.robot.JOINTS`, in the same order.
+- **On the real robot:** the arms take these angles as they are; the hands need `x2_piano.real_hand.to_robot` first. `env.to_action` is only for the
+  simulation. See [docs/INTERFACE.md](docs/INTERFACE.md).
 
 ## More
 

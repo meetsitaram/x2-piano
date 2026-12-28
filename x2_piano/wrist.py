@@ -1,8 +1,8 @@
 """For hand policies that start at the wrist: turns wanted wrist poses into arm angles, so such a policy can drive the whole upper body.
 
     arms = WristToArm(env.m)
-    pos, quat = arms.pose("right", q34)                       # wrist pose (site 'right_wrist') for a row of 34 joint angles
-    q34 = arms.solve(q34, right=(pos, quat), left=None)       # q34 with new arm angles; the hands stay as given
+    pos, quat = arms.pose("right", joint_targets)                       # wrist pose (site 'right_wrist') for a row of 34 joint angles
+    joint_targets = arms.solve(joint_targets, right=(pos, quat), left=None)       # joint_targets with new arm angles; the hands stay as given
 
 A wrist pose is the pose of the last arm link (wrist roll), which carries the palm. The arm has 7 joints for 6 numbers; the spare one is kept
 close to where it was.
@@ -21,20 +21,20 @@ class WristToArm:
         self.va = np.array([m.joint(n).dofadr[0] for n in JOINTS])
         self.range = np.array([m.joint(n).range for n in JOINTS])
 
-    def _put(self, q34):
-        self.d.qpos[self.qa] = q34
+    def _put(self, joint_targets):
+        self.d.qpos[self.qa] = joint_targets
         mujoco.mj_kinematics(self.m, self.d)
         mujoco.mj_comPos(self.m, self.d)
 
-    def pose(self, side, q34):
-        self._put(q34)
+    def pose(self, side, joint_targets):
+        self._put(joint_targets)
         q = np.zeros(4)
         mujoco.mju_mat2Quat(q, self.d.site(f"{side}_wrist").xmat)
         return self.d.site(f"{side}_wrist").xpos.copy(), q
 
-    def solve(self, q34, right=None, left=None, steps=60, tol=(1e-4, 1e-3)):
+    def solve(self, joint_targets, right=None, left=None, steps=60, tol=(1e-4, 1e-3)):
         """tol: metres, radians. Stops at the joint limits: look at self.error (metres, radians per side) if a pose may be out of reach"""
-        q, self.error = np.array(q34, float), {}
+        q, self.error = np.array(joint_targets, float), {}
         for side, goal in (("right", right), ("left", left)):
             if goal is None:
                 continue
