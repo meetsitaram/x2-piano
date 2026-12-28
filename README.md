@@ -55,14 +55,27 @@ env = X2PianoEnv(notes("jingle_bells"))
 env.reset()
 joint_targets = env.target.copy()             # 34 joint angles in radians, order as below
 env.step(env.to_action(joint_targets))        # one step is 1/50 s
+```
 
-arms = WristToArm(env.m)                      # or give wrist poses and get the arm angles
-position, quaternion = arms.pose("right", joint_targets)
-position[2] += 0.02                           # right wrist 2 cm up
-joint_targets = arms.solve(joint_targets, right=(position, quaternion), left=arms.pose("left", joint_targets))     # fingers stay as they are
+Does your model give wrist poses instead of arm angles? `WristToArm` turns them into arm angles:
+
+```python
+arms = WristToArm(env.m)
+right_position, right_quaternion = arms.pose("right", joint_targets)     # where the wrists are now
+left_position, left_quaternion = arms.pose("left", joint_targets)
+
+right_position[2] += 0.02                                                # raise the right wrist 2 cm
+
+joint_targets = arms.solve(joint_targets,                                # finger angles stay as they are
+                           right=(right_position, right_quaternion),
+                           left=(left_position, left_quaternion))
 env.step(env.to_action(joint_targets))
 ```
 
+- **Wrist pose:** each wrist has a position and a quaternion. The position is in metres: x forward, y to the robot's left, z up, from the floor below the
+  pelvis. The quaternion is the wrist's rotation, which way the hand points, as w, x, y, z.
+  Both belong to the robot's last arm link (`right_wrist`, `left_wrist` in the model); if your model's wrist has other axes, convert first.
+- **Only one arm?** Leave the other side out and its angles stay as they are.
 - **Rate:** each `env.step()` takes one set of targets and moves the simulation 1/50 s forward, so send 50 a second of simulated time. If your model
   is slower, blend between its outputs.
 - **Speed limit:** targets move at most 3 rad/s for the arms, 180 deg/s for the fingers and 112 deg/s for the thumb. A bigger jump takes several steps.
